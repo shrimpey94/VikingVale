@@ -10,6 +10,17 @@ class_name Changelog
 
 const ENTRIES: Array = [
 	{
+		"version": "1.7.7",
+		"date": "2026-12",
+		"title": "Creatures of the North",
+		"notes": [
+			"Monsters have been rebuilt as 3D-modelled art in both 2D and 3D view: wolves, ice wolves and dire wolves, bears and elder bears, rats, plague rats and chickens; goblins, bandits, skeletons, draugr, spectral warriors and death knights; fire imps, magma elementals and forest spirits; drakes, wyverns, the Frost Wyrm and Nidhogg; and trolls, fire giants and frost giants.",
+			"They now face the way they move, in eight directions, and have their own idle, walk, attack, hurt and death animations.",
+			"Town guards, and the villagers, merchants, bankers, quest givers, tutors and trainers in every town, have new models too.",
+			"Nothing about how monsters fight, move or drop loot has changed: this update is how they look.",
+		],
+	},
+	{
 		"version": "1.7.6",
 		"date": "2026-11",
 		"title": "Land and Water",

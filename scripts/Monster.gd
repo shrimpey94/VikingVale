@@ -1,5 +1,6 @@
 extends Area2D
 const Shadows = preload("res://scripts/render/Shadows.gd")
+const CharacterArt = preload("res://scripts/art/CharacterArt.gd")
 
 const LootDropScript := preload("res://scripts/LootDrop.gd")
 
@@ -416,7 +417,52 @@ func _process(delta: float) -> void:
 	else:
 		_moving_anim = false
 	_last_pos = global_position
+	_art_step(delta)
 	queue_redraw()
+
+# ── 1.7.7 authored character sheets (CharacterArt; --procedural-<family> reverts) ──
+var _art_st: Dictionary = {}
+var _art_prev_wind: float = 0.0
+var _art_prev_flash: float = 0.0
+
+## True when this monster draws with its authored sheet.
+func _art_on() -> bool:
+	if not CharacterArt.available(monster_type):
+		return false
+	if _art_st.is_empty() or str(_art_st["key"]) != monster_type:
+		_art_st = CharacterArt.new_state(monster_type)
+	return true
+
+func _art_step(delta: float) -> void:
+	if not _art_on():
+		return
+	var trig := ""
+	if _atk_wind_t > 0.0 and _art_prev_wind <= 0.0:
+		trig = "cast" if attack_style == "magic" else "attack"
+	elif _hit_flash > 0.0 and _art_prev_flash <= 0.0:
+		trig = "hit"
+	_art_prev_wind = _atk_wind_t
+	_art_prev_flash = _hit_flash
+	CharacterArt.step(_art_st, delta, global_position, _moving_anim, is_alive, trig)
+
+## Draw the authored frame (alive or dead). False → procedural drawing.
+func _art_draw() -> bool:
+	if not _art_on():
+		return false
+	var m := Color.WHITE
+	if not is_alive:
+		# Death clip plays, then the corpse fades like the procedural one.
+		m.a = lerpf(1.0, 0.45, clampf((_dead_t - 0.5) / _DEATH_ANIM_SEC, 0.0, 1.0))
+	elif _hit_flash > 0.0:
+		var a := clampf(_hit_flash / 0.10, 0.0, 1.0)
+		m = Color(1.0 + a, 1.0 + a, 1.0 + a)   # white-hot hit flash on the sprite itself
+	var shake := 0.0
+	if is_alive and _hit_flash > 0.0:
+		shake = sin(_hit_flash * 120.0) * (_hit_flash / 0.10) * 2.0
+	draw_set_transform(Vector2(shake, 0.0), 0.0, Vector2.ONE)
+	var ok := CharacterArt.draw_2d(self, _art_st, m)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return ok
 
 func _input_event(_viewport: Viewport, event: InputEvent, _shape: int) -> void:
 	if not is_alive:
@@ -591,9 +637,13 @@ func _rig_end() -> void:
 
 func _draw() -> void:
 	if not is_alive:
-		_draw_dead()
+		if not _art_draw():
+			_draw_dead()
 		return
 	_draw_shadow()
+	if _art_draw():
+		_draw_hp_bar()
+		return
 	# Walking animation: stronger bob + horizontal sway when moving.
 	# Idle animation dispatched per `idle_style` so different creature
 	# types feel distinct (a lava crawler slithers, a spirit floats, a
@@ -841,6 +891,8 @@ func _draw_hp_bar() -> void:
 	var bw    := _radius() * 2.2
 	var bx    := -bw * 0.5
 	var by    := -_radius() - 9.0
+	if has_meta("art_top") and not _art_st.is_empty():   # tall authored sprite: bar above its head
+		by = minf(by, float(get_meta("art_top")) - 6.0)
 	draw_rect(Rect2(bx, by, bw, 4), Color(0.15, 0.15, 0.15, 0.85))
 	draw_rect(Rect2(bx, by, bw * ratio, 4), Color(0.85 - 0.65 * (1.0 - ratio), 0.7 * ratio, 0.1, 0.9))
 	_draw_name_label(by)

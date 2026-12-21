@@ -16,6 +16,7 @@ const Shadows = preload("res://scripts/render/Shadows.gd")
 const GroundScript      := preload("res://scripts/Ground.gd")
 const Mesh3DScript      := preload("res://scripts/Mesh3D.gd")
 const VillageArt = preload("res://scripts/art/VillagePrototypeArt.gd")
+const CharacterArt = preload("res://scripts/art/CharacterArt.gd")
 const StonePickupArt = preload("res://scripts/art/StonePickupArt.gd")
 const ForestArt = preload("res://scripts/art/ForestArt.gd")
 const ResourceArt = preload("res://scripts/art/ResourceArt.gd")
@@ -1124,6 +1125,11 @@ func _interactable_node(type_str: String, col: Color, nm: String = "", logic: No
 	return node
 
 func _monster_node(mtype: String) -> Node3D:
+	# 1.7.7: approved authored model when its family isn't switched off
+	# (--procedural-<family>); same rig API, so the rest of World3D is unchanged.
+	var authored := CharacterArt.instantiate_3d(mtype)
+	if authored != null:
+		return authored
 	# Every archetype is now an animated rig (walk/idle/attack/die + hover/flap).
 	var rig := _mesh.call("build_monster_rig", mtype, _monster_color(mtype), _monster_scale(mtype)) as Node3D
 	rig.set_meta("rig", true)
